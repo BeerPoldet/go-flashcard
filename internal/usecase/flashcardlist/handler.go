@@ -42,7 +42,7 @@ func newHandler(uc usecase, logger logger) *Handler {
 	}
 }
 
-func (h *Handler) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+func (h *Handler) FlashcardList(w http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 	queryParams := queryParams{
 		Limit: defaultLimit,

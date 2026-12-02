@@ -1,6 +1,12 @@
 package main
 
-import "github.com/ilyakaznacheev/cleanenv"
+import (
+	"crypto/rsa"
+	"encoding/base64"
+
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/ilyakaznacheev/cleanenv"
+)
 
 type config struct {
 	Server struct {
@@ -12,6 +18,11 @@ type config struct {
 	} `toml:"db"`
 
 	Auth struct {
+		JWT struct {
+			PrivateKey string `toml:"privateKey" env:"AUTH_JWT_PRIVATE_KEY"`
+			PublicKey  string `toml:"publicKey" env:"AUTH_JWT_PUBLIC_KEY"`
+		} `toml:"jwt"`
+
 		GoogleOAuth struct {
 			IOS struct {
 				ClientID string `toml:"clientId" env:"AUTH_GOOGLE_IOS_CLIENT_ID"`
@@ -26,4 +37,20 @@ func loadConfig() (*config, error) {
 		return nil, err
 	}
 	return &cfg, nil
+}
+
+func (c *config) getPrivateKey() (*rsa.PrivateKey, error) {
+	bytes, err := base64.StdEncoding.DecodeString(c.Auth.JWT.PrivateKey)
+	if err != nil {
+		return nil, err
+	}
+	return jwt.ParseRSAPrivateKeyFromPEM(bytes)
+}
+
+func (c *config) getPublicKey() (*rsa.PublicKey, error) {
+	bytes, err := base64.StdEncoding.DecodeString(c.Auth.JWT.PublicKey)
+	if err != nil {
+		return nil, err
+	}
+	return jwt.ParseRSAPublicKeyFromPEM(bytes)
 }

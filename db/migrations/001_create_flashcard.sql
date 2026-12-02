@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS flashcards (
   id SERIAL PRIMARY KEY,
   title text NOT NULL,
   content text NOT NULL,
-  created_at TIMESTAMP DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- +goose Down

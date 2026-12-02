@@ -38,7 +38,7 @@ func (p *postgres) ListFlashcardsByCreatedAtAscAfter(
 		ctx,
 		sqlc.FlashcardListByCreatedAtAscAfterParams{
 			Lim:       limit,
-			CreatedAt: pgxutil.PgTimestamp(createdAt),
+			CreatedAt: pgxutil.PgTimestamptz(createdAt),
 			ID:        id,
 		},
 	)
@@ -69,7 +69,7 @@ func (p *postgres) ListFlashcardsByCreatedAtDescAfter(
 		ctx,
 		sqlc.FlashcardListByCreatedAtDescAfterParams{
 			Lim:       limit,
-			CreatedAt: pgxutil.PgTimestamp(createdAt),
+			CreatedAt: pgxutil.PgTimestamptz(createdAt),
 			ID:        id,
 		},
 	)

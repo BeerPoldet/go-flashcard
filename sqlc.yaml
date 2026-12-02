@@ -8,3 +8,13 @@ sql:
         package: "sqlcflashcardlist"
         out: "gen/sqlc/flashcardlist"
         sql_package: "pgx/v5"
+        omit_unused_structs: true
+  - engine: "postgresql"
+    schema: "db/migrations"
+    queries: "db/queries/auth"
+    gen:
+      go:
+        package: "sqlcauth"
+        out: "gen/sqlc/auth"
+        sql_package: "pgx/v5"
+        omit_unused_structs: true

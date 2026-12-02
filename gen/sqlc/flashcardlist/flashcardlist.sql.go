@@ -44,13 +44,13 @@ func (q *Queries) FlashcardListByCreatedAtAsc(ctx context.Context, lim int32) ([
 
 const flashcardListByCreatedAtAscAfter = `-- name: FlashcardListByCreatedAtAscAfter :many
 SELECT id, title, content, created_at FROM flashcards
-WHERE (created_at, id) > ($1::timestamp, $2::int)
+WHERE (created_at, id) > ($1::timestamptz, $2::int)
 ORDER BY created_at ASC, id ASC
 LIMIT $3
 `
 
 type FlashcardListByCreatedAtAscAfterParams struct {
-	CreatedAt pgtype.Timestamp
+	CreatedAt pgtype.Timestamptz
 	ID        int32
 	Lim       int32
 }
@@ -113,13 +113,13 @@ func (q *Queries) FlashcardListByCreatedAtDesc(ctx context.Context, lim int32) (
 
 const flashcardListByCreatedAtDescAfter = `-- name: FlashcardListByCreatedAtDescAfter :many
 SELECT id, title, content, created_at FROM flashcards
-WHERE (created_at, id) < ($1::timestamp, $2::int)
+WHERE (created_at, id) < ($1::timestamptz, $2::int)
 ORDER BY created_at DESC, id DESC
 LIMIT $3
 `
 
 type FlashcardListByCreatedAtDescAfterParams struct {
-	CreatedAt pgtype.Timestamp
+	CreatedAt pgtype.Timestamptz
 	ID        int32
 	Lim       int32
 }

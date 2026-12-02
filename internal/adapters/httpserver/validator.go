@@ -3,6 +3,7 @@ package httpserver
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -19,6 +20,18 @@ func NewValidator() (*validator.Validate, ut.Translator, error) {
 		return nil, nil, errors.New("fail to find translator")
 	}
 	validate := validator.New()
+	validate.RegisterTagNameFunc(func(f reflect.StructField) string {
+		for _, tag := range []string{"json", "form"} {
+			name, _, _ := strings.Cut(f.Tag.Get(tag), ",")
+			if name == "-" {
+				return ""
+			}
+			if name != "" {
+				return name
+			}
+		}
+		return f.Name
+	})
 	err := validate.RegisterTranslation(
 		"required",
 		translator,
@@ -33,11 +46,12 @@ func NewValidator() (*validator.Validate, ut.Translator, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+
 	err = validate.RegisterTranslation(
 		"min",
 		translator,
 		func(uni ut.Translator) error {
-			return uni.Add("min", "{0} must be >= {1}, currently {2}", true)
+			return uni.Add("min", "{0} must be >= {1}, got {2}", true)
 		},
 		func(uni ut.Translator, fe validator.FieldError) string {
 			t, _ := uni.T("min", fe.Field(), fe.Param(), fmt.Sprint(fe.Value()))
@@ -47,14 +61,30 @@ func NewValidator() (*validator.Validate, ut.Translator, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+
 	err = validate.RegisterTranslation(
 		"max",
 		translator,
 		func(uni ut.Translator) error {
-			return uni.Add("max", "{0} must be <= {1}, currently {2}", true)
+			return uni.Add("max", "{0} must be <= {1}, got {2}", true)
 		},
 		func(uni ut.Translator, fe validator.FieldError) string {
 			t, _ := uni.T("max", fe.Field(), fe.Param(), fmt.Sprint(fe.Value()))
+			return t
+		},
+	)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	err = validate.RegisterTranslation(
+		"oneof",
+		translator,
+		func(uni ut.Translator) error {
+			return uni.Add("oneof", "{0} must be one of [{1}], got {2}", true)
+		},
+		func(uni ut.Translator, fe validator.FieldError) string {
+			t, _ := uni.T("oneof", fe.Field(), fe.Param(), fmt.Sprint(fe.Value()))
 			return t
 		},
 	)

@@ -5,7 +5,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func NewLiveHandler(pool *pgxpool.Pool, logger logger) *Handler {
+func NewHandlerLive(pool *pgxpool.Pool, logger logger) *Handler {
 	queries := flashcardlistdb.New(pool)
 	db := newPostgres(queries)
 	uc := newService(db, logger)

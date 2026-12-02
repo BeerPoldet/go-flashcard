@@ -33,7 +33,7 @@ func main() {
 	defer pool.Close()
 
 	mux := http.NewServeMux()
-	flashcardlistHandler := flashcardlist.NewLiveHandler(pool, lgr)
+	flashcardlistHandler := flashcardlist.NewHandlerLive(pool, lgr)
 	mux.HandleFunc("GET /flashcards", flashcardlistHandler.FlashcardList)
 
 	tim := timer.NewTimer()
@@ -53,7 +53,7 @@ func main() {
 		privateKey,
 		publicKey,
 	)
-	authHandler, err := auth.NewLiveHandler(ctx, authConf, lgr, tim)
+	authHandler, err := auth.NewHandlerLive(ctx, authConf, lgr, tim)
 	if err != nil {
 		lgr.Error("initialize authHandler failed", "error", err)
 		return

@@ -13,7 +13,11 @@ import (
 )
 
 type usecase interface {
-	OAuthGoogleVerify(ctx context.Context, idToken string) (tokenResult, error)
+	OAuthGoogleVerify(
+		ctx context.Context,
+		client clientType,
+		idToken string,
+	) (tokenResult, error)
 }
 
 type Handler struct {
@@ -37,7 +41,8 @@ func newHandler(uc usecase, logger logger) *Handler {
 }
 
 type oauthGoogleValidatePayload struct {
-	IDToken string `json:"id_token" validate:"required"`
+	IDToken    string `json:"id_token"    validate:"required"`
+	ClientType string `json:"client_type" validate:"required,oneof=ios"`
 }
 
 func (h *Handler) OAuthGoogleVerify(w http.ResponseWriter, r *http.Request) {
@@ -91,7 +96,11 @@ func (h *Handler) OAuthGoogleVerify(w http.ResponseWriter, r *http.Request) {
 		)
 		return
 	}
-	result, err := h.uc.OAuthGoogleVerify(r.Context(), payload.IDToken)
+	result, err := h.uc.OAuthGoogleVerify(
+		r.Context(),
+		clientType(payload.ClientType),
+		payload.IDToken,
+	)
 	if err != nil {
 		switch {
 		case errors.Is(err, errExpiredIDToken):

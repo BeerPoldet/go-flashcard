@@ -3,18 +3,11 @@ package auth
 import (
 	"context"
 	"crypto/rsa"
-	"errors"
 	"fmt"
 	"strconv"
 	"time"
 
-	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/golang-jwt/jwt/v5"
-)
-
-var (
-	errInvalidIDToken = errors.New("invalid id token")
-	errExpiredIDToken = errors.New("expired id token")
 )
 
 const accessTokenTTL = 15 * time.Minute
@@ -37,50 +30,44 @@ func NewConfig(
 	}
 }
 
+type oidcProvider interface {
+	verifyClaim(
+		ctx context.Context,
+		client clientType,
+		iosClientID string,
+		idToken string,
+	) (claimsPayload, error)
+}
+
 type service struct {
 	conf         Config
 	logger       logger
-	oidcProvider *oidc.Provider
+	oidcProvider oidcProvider
 	timer        timer
 }
 
 func newService(
-	ctx context.Context,
 	conf Config,
 	logger logger,
+	oidcProvider oidcProvider,
 	timer timer,
-) (*service, error) {
-	provider, err := oidc.NewProvider(ctx, "https://accounts.google.com")
-	if err != nil {
-		return nil, fmt.Errorf("oidc provider: %w", err)
-	}
+) *service {
 	return &service{
 		conf:         conf,
 		logger:       logger,
-		oidcProvider: provider,
+		oidcProvider: oidcProvider,
 		timer:        timer,
-	}, nil
-}
-
-type claimsPayload struct {
-	Sub           string `json:"sub"`
-	Email         string `json:"email"`
-	EmailVerified bool   `json:"email_verified"`
-}
-
-func (s *service) OAuthGoogleVerify(ctx context.Context, idToken string) (tokenResult, error) {
-	verifier := s.oidcProvider.Verifier(&oidc.Config{ClientID: s.conf.IOSClientID})
-	idt, err := verifier.Verify(ctx, idToken)
-	if err != nil {
-		if _, ok := errors.AsType[*oidc.TokenExpiredError](err); ok {
-			return tokenResult{}, fmt.Errorf("%w: %w", errExpiredIDToken, err)
-		}
-		return tokenResult{}, fmt.Errorf("%w: %w", errInvalidIDToken, err)
 	}
-	var claims claimsPayload
-	err = idt.Claims(&claims)
+}
+
+func (s *service) OAuthGoogleVerify(
+	ctx context.Context,
+	client clientType,
+	idToken string,
+) (tokenResult, error) {
+	_, err := s.oidcProvider.verifyClaim(ctx, client, s.conf.IOSClientID, idToken)
 	if err != nil {
-		return tokenResult{}, fmt.Errorf("id token claims: %w", err)
+		return tokenResult{}, fmt.Errorf("verify claims: %w", err)
 	}
 	// TODO: Implement after user table
 	accessToken, err := issueAccessToken(s.conf.JWTPrivateKey, 1, s.timer.Now())

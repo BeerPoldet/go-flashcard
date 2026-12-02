@@ -2,17 +2,19 @@ package auth
 
 import (
 	"context"
+	"fmt"
 )
 
-func NewLiveHandler(
+func NewHandlerLive(
 	ctx context.Context,
 	conf Config,
 	logger logger,
 	timer timer,
 ) (*Handler, error) {
-	uc, err := newService(ctx, conf, logger, timer)
+	provider, err := newOIDCProviderLive(ctx)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("oidc provider: %w", err)
 	}
+	uc := newService(conf, logger, provider, timer)
 	return newHandler(uc, logger), nil
 }

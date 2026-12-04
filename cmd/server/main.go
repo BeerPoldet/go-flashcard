@@ -53,7 +53,7 @@ func main() {
 		privateKey,
 		publicKey,
 	)
-	authHandler, err := auth.NewHandlerLive(ctx, authConf, lgr, tim)
+	authHandler, err := auth.NewHandlerLive(ctx, authConf, pool, lgr, tim)
 	if err != nil {
 		lgr.Error("initialize authHandler failed", "error", err)
 		return

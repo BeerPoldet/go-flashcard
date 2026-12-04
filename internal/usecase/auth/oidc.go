@@ -16,13 +16,9 @@ type claimsPayload struct {
 	Sub           string `json:"sub"`
 	Email         string `json:"email"`
 	EmailVerified bool   `json:"email_verified"`
+	Name          string `json:"name"`
+	Picture       string `json:"picture"`
 }
-
-var (
-	errInvalidClientType = errors.New("invalid client type")
-	errInvalidIDToken    = errors.New("invalid id token")
-	errExpiredIDToken    = errors.New("expired id token")
-)
 
 func newOIDCProviderLive(ctx context.Context) (*oidcProviderLive, error) {
 	provider, err := oidc.NewProvider(ctx, "https://accounts.google.com")
@@ -34,7 +30,7 @@ func newOIDCProviderLive(ctx context.Context) (*oidcProviderLive, error) {
 	}, nil
 }
 
-func (l *oidcProviderLive) verifyClaim(
+func (l *oidcProviderLive) verify(
 	ctx context.Context,
 	client clientType,
 	iosClientID string,

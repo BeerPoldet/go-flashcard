@@ -1,12 +1,13 @@
 -- name: SelectAccountByProvider :one
 SELECT
+  accounts.user_id AS account_user_id,
   accounts.provider AS account_provider,
   accounts.provider_user_id AS account_provider_user_id,
   accounts.email AS account_email
 FROM accounts
 WHERE
-  provider=@provider
-  AND provider_user_id=@provider_user_id;
+  provider = @provider
+  AND provider_user_id = @provider_user_id;
 
 -- name: InsertUser :one
 INSERT INTO users (

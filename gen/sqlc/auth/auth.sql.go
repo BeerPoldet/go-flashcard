@@ -88,25 +88,37 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (pgtype.
 
 const selectAccountByProvider = `-- name: SelectAccountByProvider :one
 SELECT
+  accounts.user_id AS account_user_id,
   accounts.provider AS account_provider,
   accounts.provider_user_id AS account_provider_user_id,
   accounts.email AS account_email
 FROM accounts
 WHERE
-  provider=@provider
-  AND provider_user_id=@provider_user_id
+  provider = $1
+  AND provider_user_id = $2
 `
 
+type SelectAccountByProviderParams struct {
+	Provider       string
+	ProviderUserID string
+}
+
 type SelectAccountByProviderRow struct {
+	AccountUserID         pgtype.UUID
 	AccountProvider       string
 	AccountProviderUserID string
 	AccountEmail          pgtype.Text
 }
 
-func (q *Queries) SelectAccountByProvider(ctx context.Context) (SelectAccountByProviderRow, error) {
-	row := q.db.QueryRow(ctx, selectAccountByProvider)
+func (q *Queries) SelectAccountByProvider(ctx context.Context, arg SelectAccountByProviderParams) (SelectAccountByProviderRow, error) {
+	row := q.db.QueryRow(ctx, selectAccountByProvider, arg.Provider, arg.ProviderUserID)
 	var i SelectAccountByProviderRow
-	err := row.Scan(&i.AccountProvider, &i.AccountProviderUserID, &i.AccountEmail)
+	err := row.Scan(
+		&i.AccountUserID,
+		&i.AccountProvider,
+		&i.AccountProviderUserID,
+		&i.AccountEmail,
+	)
 	return i, err
 }
 

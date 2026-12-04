@@ -3,11 +3,14 @@ package auth
 import (
 	"context"
 	"fmt"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func NewHandlerLive(
 	ctx context.Context,
 	conf Config,
+	pool *pgxpool.Pool,
 	logger logger,
 	timer timer,
 ) (*Handler, error) {
@@ -15,6 +18,7 @@ func NewHandlerLive(
 	if err != nil {
 		return nil, fmt.Errorf("oidc provider: %w", err)
 	}
-	uc := newService(conf, logger, provider, timer)
+	db := newPostgres(pool)
+	uc := newService(conf, db, logger, provider, timer)
 	return newHandler(uc, logger), nil
 }

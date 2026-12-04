@@ -49,7 +49,7 @@ func (h *Handler) OAuthGoogleVerify(w http.ResponseWriter, r *http.Request) {
 	var payload oauthGoogleValidatePayload
 	err := json.NewDecoder(r.Body).Decode(&payload)
 	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-		h.logger.Debug("decode payload:", "err", err)
+		h.logger.Debug("handle oauth google verify: decode payload: max bytes", "err", err)
 		httpserver.WriteJSON(
 			http.StatusRequestEntityTooLarge,
 			httpserver.ErrorResponse{
@@ -62,7 +62,7 @@ func (h *Handler) OAuthGoogleVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		h.logger.Debug("decode payload:", "err", err)
+		h.logger.Debug("handle oauth google verify: decode payload", "err", err)
 		httpserver.WriteJSON(
 			http.StatusBadRequest,
 			httpserver.ErrorResponse{
@@ -77,11 +77,11 @@ func (h *Handler) OAuthGoogleVerify(w http.ResponseWriter, r *http.Request) {
 	if err := h.validate.Struct(&payload); err != nil {
 		ves, ok := errors.AsType[validator.ValidationErrors](err)
 		if !ok {
-			h.logger.Error("validate.Struct:", "err", err)
+			h.logger.Error("handle oauth google verify: validate payload: validation", "err", err)
 			httpserver.WriteInternalServerError(w, h.logger)
 			return
 		}
-		h.logger.Debug("validation payload:", "err", err)
+		h.logger.Debug("handle oauth google verify: validate payload", "err", err)
 		httpserver.WriteJSON(
 			http.StatusBadRequest,
 			httpserver.ErrorResponse{
@@ -101,31 +101,75 @@ func (h *Handler) OAuthGoogleVerify(w http.ResponseWriter, r *http.Request) {
 		clientType(payload.ClientType),
 		payload.IDToken,
 	)
-	if err != nil {
-		switch {
-		case errors.Is(err, errExpiredIDToken):
-			httpserver.WriteJSON(
-				http.StatusUnauthorized,
-				httpserver.ErrorResponse{
-					Code:        "id_token_expired",
-					Description: "failed to verify id token",
-				},
-				w,
-				h.logger,
-			)
-		case errors.Is(err, errInvalidIDToken):
-			httpserver.WriteJSON(
-				http.StatusUnauthorized,
-				httpserver.ErrorResponse{
-					Code:        "id_token_invalid",
-					Description: "failed to verify id token",
-				},
-				w,
-				h.logger,
-			)
-		default:
-			httpserver.WriteInternalServerError(w, h.logger)
-		}
+	switch {
+	case errors.Is(err, errInvalidClientType):
+		h.logger.Debug("handle oauth google verify: invalid client type", "err", err)
+		httpserver.WriteJSON(
+			http.StatusBadRequest,
+			httpserver.ErrorResponse{
+				Code:        "invalid_client_type",
+				Description: "client_type is not supported",
+			},
+			w,
+			h.logger,
+		)
+		return
+
+	case errors.Is(err, errExpiredIDToken):
+		h.logger.Debug("handle oauth google verify: expired id token", "err", err)
+		httpserver.WriteJSON(
+			http.StatusUnauthorized,
+			httpserver.ErrorResponse{
+				Code:        "id_token_expired",
+				Description: "failed to verify id token",
+			},
+			w,
+			h.logger,
+		)
+		return
+
+	case errors.Is(err, errInvalidIDToken):
+		h.logger.Debug("handle oauth google verify: invalid id token", "err", err)
+		httpserver.WriteJSON(
+			http.StatusUnauthorized,
+			httpserver.ErrorResponse{
+				Code:        "id_token_invalid",
+				Description: "failed to verify id token",
+			},
+			w,
+			h.logger,
+		)
+		return
+
+	case errors.Is(err, errUnverifiedEmail):
+		h.logger.Debug("handle oauth google verify: unverified email", "err", err)
+		httpserver.WriteJSON(
+			http.StatusBadRequest,
+			httpserver.ErrorResponse{
+				Code:        "email_unverified",
+				Description: "google account email isn't verified",
+			},
+			w,
+			h.logger,
+		)
+		return
+
+	case errors.Is(err, errAccountExists):
+		h.logger.Debug("handle oauth google verify: account exists", "err", err)
+		httpserver.WriteJSON(
+			http.StatusConflict,
+			httpserver.ErrorResponse{
+				Code:        "account_exists",
+				Description: "account already exists",
+			},
+			w,
+			h.logger,
+		)
+		return
+
+	case err != nil:
+		h.logger.Error("handle oauth google verify failed", "err", err)
+		httpserver.WriteInternalServerError(w, h.logger)
 		return
 	}
 	httpserver.WriteJSON(

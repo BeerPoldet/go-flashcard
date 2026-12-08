@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
+	"github.com/beerpoldet/flash-card-go/internal/adapters/authctx"
 	"github.com/beerpoldet/flash-card-go/internal/adapters/httpserver"
 	ut "github.com/go-playground/universal-translator"
 	"github.com/go-playground/validator/v10"
@@ -18,6 +20,8 @@ type usecase interface {
 		client clientType,
 		idToken string,
 	) (tokenResult, error)
+
+	VerifyToken(tokenString string) (string, error)
 }
 
 type Handler struct {
@@ -182,6 +186,60 @@ func (h *Handler) OAuthGoogleVerify(w http.ResponseWriter, r *http.Request) {
 		w,
 		h.logger,
 	)
+}
+
+func (h *Handler) AuthMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tokenString := r.Header.Get("Authorization")
+		if tokenString == "" {
+			httpserver.WriteJSON(
+				http.StatusUnauthorized,
+				httpserver.ErrorResponse{
+					Code:        "unauthorized",
+					Description: "missing authorization header",
+				},
+				w,
+				h.logger,
+			)
+			return
+		}
+		scheme, token, ok := strings.Cut(tokenString, " ")
+		if !ok || !strings.EqualFold(scheme, "Bearer") {
+			httpserver.WriteJSON(
+				http.StatusUnauthorized,
+				httpserver.ErrorResponse{
+					Code:        "unauthorized",
+					Description: "bad token format",
+				},
+				w,
+				h.logger,
+			)
+			return
+		}
+
+		userID, err := h.uc.VerifyToken(token)
+		if err != nil {
+			h.logger.Debug("auth middleware: verify token", "err", err)
+			httpserver.WriteJSON(
+				http.StatusUnauthorized,
+				httpserver.ErrorResponse{
+					Code:        "unauthorized",
+					Description: "invalid or expired access token",
+				},
+				w,
+				h.logger,
+			)
+			return
+		}
+
+		next.ServeHTTP(
+			w,
+			r.WithContext(
+				authctx.WithAuthInfo(
+					r.Context(), authctx.AuthInfo{UserID: userID}),
+			),
+		)
+	})
 }
 
 type oauthGoogleVerifyResponse struct {

@@ -29,4 +29,5 @@ var (
 	errInvalidClientType = errors.New("invalid client type")
 	errInvalidIDToken    = errors.New("invalid id token")
 	errExpiredIDToken    = errors.New("expired id token")
+	errInvalidClaim      = errors.New("invalid jwt authentication claim")
 )

@@ -10,7 +10,12 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-const accessTokenTTL = 15 * time.Minute
+const (
+	accessTokenTTL = 15 * time.Minute
+	jwtIssuer      = "flashcard-api"
+)
+
+var jwtSigningMethod = jwt.SigningMethodRS256
 
 type Config struct {
 	IOSClientID   string
@@ -152,11 +157,14 @@ func issueAccessToken(
 ) (tokenResult, error) {
 	claims := jwt.RegisteredClaims{
 		Subject:   userID,
-		Issuer:    "flashcard-api",
+		Issuer:    jwtIssuer,
 		IssuedAt:  jwt.NewNumericDate(now),
 		ExpiresAt: jwt.NewNumericDate(now.Add(accessTokenTTL)),
 	}
-	token, err := jwt.NewWithClaims(jwt.SigningMethodRS256, claims).SignedString(privateKey)
+	token, err := jwt.NewWithClaims(
+		jwtSigningMethod,
+		claims,
+	).SignedString(privateKey)
 	if err != nil {
 		return tokenResult{}, err
 	}
@@ -165,4 +173,28 @@ func issueAccessToken(
 		token:     token,
 		expiresIn: int(accessTokenTTL.Seconds()),
 	}, nil
+}
+
+func (s *service) VerifyToken(
+	tokenString string,
+) (string, error) {
+	var claims jwt.RegisteredClaims
+	_, err := jwt.ParseWithClaims(
+		tokenString,
+		&claims,
+		func(*jwt.Token) (any, error) {
+			return s.conf.JWTPublicKey, nil
+		},
+		jwt.WithValidMethods([]string{jwtSigningMethod.Name}),
+		jwt.WithIssuer(jwtIssuer),
+		jwt.WithExpirationRequired(),
+	)
+	if err != nil {
+		return "", fmt.Errorf("verify token: %w", err)
+	}
+	if claims.Subject == "" {
+		return "", fmt.Errorf("verify token: no subject in claims: %w", errInvalidClaim)
+	}
+
+	return claims.Subject, nil
 }

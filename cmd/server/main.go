@@ -33,8 +33,6 @@ func main() {
 	defer pool.Close()
 
 	mux := http.NewServeMux()
-	flashcardlistHandler := flashcardlist.NewHandlerLive(pool, lgr)
-	mux.HandleFunc("GET /flashcards", flashcardlistHandler.FlashcardList)
 
 	tim := timer.NewTimer()
 
@@ -59,6 +57,11 @@ func main() {
 		return
 	}
 	mux.HandleFunc("POST /auth/google", authHandler.OAuthGoogleVerify)
+
+	flashcardlistHandler := flashcardlist.NewHandlerLive(pool, lgr)
+	mux.Handle("GET /flashcards", authHandler.AuthMiddleware(
+		http.HandlerFunc(flashcardlistHandler.FlashcardList)),
+	)
 
 	listener, err := net.Listen("tcp", config.Server.Address)
 	if err != nil {

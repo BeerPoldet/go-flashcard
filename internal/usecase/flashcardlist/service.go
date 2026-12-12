@@ -24,14 +24,14 @@ type db interface {
 }
 
 type service struct {
-	db     db
-	logger logger
+	db  db
+	lgr logger
 }
 
-func newService(db db, logger logger) *service {
+func newService(db db, lgr logger) *service {
 	return &service{
-		db:     db,
-		logger: logger,
+		db:  db,
+		lgr: lgr,
 	}
 }
 

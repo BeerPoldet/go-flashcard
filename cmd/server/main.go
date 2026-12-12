@@ -9,6 +9,7 @@ import (
 	"github.com/beerpoldet/flash-card-go/internal/adapters/logger"
 	"github.com/beerpoldet/flash-card-go/internal/adapters/timer"
 	"github.com/beerpoldet/flash-card-go/internal/usecase/auth"
+	"github.com/beerpoldet/flash-card-go/internal/usecase/flashcardcreate"
 	"github.com/beerpoldet/flash-card-go/internal/usecase/flashcardlist"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -60,8 +61,13 @@ func main() {
 
 	flashcardlistHandler := flashcardlist.NewHandlerLive(pool, lgr)
 	mux.Handle("GET /flashcards", authHandler.AuthMiddleware(
-		http.HandlerFunc(flashcardlistHandler.FlashcardList)),
-	)
+		http.HandlerFunc(flashcardlistHandler.FlashcardList),
+	))
+
+	flashcardcreateHandler := flashcardcreate.NewHandlerLive(pool, lgr)
+	mux.Handle("POST /flashcards", authHandler.AuthMiddleware(
+		http.HandlerFunc(flashcardcreateHandler.FlashcardCreate),
+	))
 
 	listener, err := net.Listen("tcp", config.Server.Address)
 	if err != nil {

@@ -7,21 +7,22 @@ import (
 
 	sqlcflashcardlist "github.com/beerpoldet/flash-card-go/gen/sqlc/flashcardlist"
 	pgxutil "github.com/beerpoldet/flash-card-go/internal/adapters/pgxutil"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type postgres struct {
-	query *sqlcflashcardlist.Queries
+	queries *sqlcflashcardlist.Queries
 }
 
-func newPostgres(query *sqlcflashcardlist.Queries) *postgres {
-	return &postgres{query: query}
+func newPostgres(pool *pgxpool.Pool) *postgres {
+	return &postgres{queries: sqlcflashcardlist.New(pool)}
 }
 
 func (p *postgres) ListFlashcardsByCreatedAtAsc(
 	ctx context.Context,
 	limit int32,
 ) ([]flashcard, error) {
-	flashcards, err := p.query.FlashcardListByCreatedAtAsc(ctx, limit)
+	flashcards, err := p.queries.FlashcardListByCreatedAtAsc(ctx, limit)
 	if err != nil {
 		return []flashcard{}, fmt.Errorf("ListFlashcards: %w", err)
 	}
@@ -34,7 +35,7 @@ func (p *postgres) ListFlashcardsByCreatedAtAscAfter(
 	id int32,
 	limit int32,
 ) ([]flashcard, error) {
-	flashcards, err := p.query.FlashcardListByCreatedAtAscAfter(
+	flashcards, err := p.queries.FlashcardListByCreatedAtAscAfter(
 		ctx,
 		sqlcflashcardlist.FlashcardListByCreatedAtAscAfterParams{
 			Lim:       limit,
@@ -52,7 +53,7 @@ func (p *postgres) ListFlashcardsByCreatedAtDesc(
 	ctx context.Context,
 	limit int32,
 ) ([]flashcard, error) {
-	flashcards, err := p.query.FlashcardListByCreatedAtDesc(ctx, limit)
+	flashcards, err := p.queries.FlashcardListByCreatedAtDesc(ctx, limit)
 	if err != nil {
 		return []flashcard{}, fmt.Errorf("ListFlashcards: %w", err)
 	}
@@ -65,7 +66,7 @@ func (p *postgres) ListFlashcardsByCreatedAtDescAfter(
 	id int32,
 	limit int32,
 ) ([]flashcard, error) {
-	flashcards, err := p.query.FlashcardListByCreatedAtDescAfter(
+	flashcards, err := p.queries.FlashcardListByCreatedAtDescAfter(
 		ctx,
 		sqlcflashcardlist.FlashcardListByCreatedAtDescAfterParams{
 			Lim:       limit,

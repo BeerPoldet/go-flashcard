@@ -42,12 +42,12 @@ func newHandler(uc usecase, logger logger) *Handler {
 	}
 }
 
-func (h *Handler) FlashcardList(w http.ResponseWriter, req *http.Request) {
-	ctx := req.Context()
+func (h *Handler) FlashcardList(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
 	queryParams := queryParams{
 		Limit: defaultLimit,
 	}
-	if err := h.decoder.Decode(&queryParams, req.URL.Query()); err != nil {
+	if err := h.decoder.Decode(&queryParams, r.URL.Query()); err != nil {
 		h.logger.Debug("decoder queryParams:", "err", err)
 		httpserver.WriteJSON(
 			http.StatusBadRequest,

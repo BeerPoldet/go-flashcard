@@ -1,13 +1,11 @@
 package flashcardlist
 
 import (
-	flashcardlistdb "github.com/beerpoldet/flash-card-go/gen/sqlc/flashcardlist"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func NewHandlerLive(pool *pgxpool.Pool, logger logger) *Handler {
-	queries := flashcardlistdb.New(pool)
-	db := newPostgres(queries)
-	uc := newService(db, logger)
-	return newHandler(uc, logger)
+func NewHandlerLive(pool *pgxpool.Pool, lgr logger) *Handler {
+	db := newPostgres(pool)
+	uc := newService(db, lgr)
+	return newHandler(uc, lgr)
 }

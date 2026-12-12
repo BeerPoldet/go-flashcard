@@ -10,6 +10,7 @@ import (
 	"github.com/go-playground/locales/en"
 	ut "github.com/go-playground/universal-translator"
 	"github.com/go-playground/validator/v10"
+	"github.com/go-playground/validator/v10/non-standard/validators"
 )
 
 func NewValidator() (*validator.Validate, ut.Translator, error) {
@@ -32,7 +33,10 @@ func NewValidator() (*validator.Validate, ut.Translator, error) {
 		}
 		return f.Name
 	})
-	err := validate.RegisterTranslation(
+	if err := validate.RegisterValidation("notblank", validators.NotBlank); err != nil {
+		return nil, nil, err
+	}
+	if err := validate.RegisterTranslation(
 		"required",
 		translator,
 		func(uni ut.Translator) error {
@@ -42,12 +46,25 @@ func NewValidator() (*validator.Validate, ut.Translator, error) {
 			t, _ := uni.T("required", fe.Field())
 			return t
 		},
-	)
-	if err != nil {
+	); err != nil {
 		return nil, nil, err
 	}
 
-	err = validate.RegisterTranslation(
+	if err := validate.RegisterTranslation(
+		"notblank",
+		translator,
+		func(uni ut.Translator) error {
+			return uni.Add("notblank", "{0} can't be blank", true)
+		},
+		func(uni ut.Translator, fe validator.FieldError) string {
+			t, _ := uni.T("notblank", fe.Field())
+			return t
+		},
+	); err != nil {
+		return nil, nil, err
+	}
+
+	if err := validate.RegisterTranslation(
 		"min",
 		translator,
 		func(uni ut.Translator) error {
@@ -57,12 +74,11 @@ func NewValidator() (*validator.Validate, ut.Translator, error) {
 			t, _ := uni.T("min", fe.Field(), fe.Param(), fmt.Sprint(fe.Value()))
 			return t
 		},
-	)
-	if err != nil {
+	); err != nil {
 		return nil, nil, err
 	}
 
-	err = validate.RegisterTranslation(
+	if err := validate.RegisterTranslation(
 		"max",
 		translator,
 		func(uni ut.Translator) error {
@@ -72,12 +88,11 @@ func NewValidator() (*validator.Validate, ut.Translator, error) {
 			t, _ := uni.T("max", fe.Field(), fe.Param(), fmt.Sprint(fe.Value()))
 			return t
 		},
-	)
-	if err != nil {
+	); err != nil {
 		return nil, nil, err
 	}
 
-	err = validate.RegisterTranslation(
+	if err := validate.RegisterTranslation(
 		"oneof",
 		translator,
 		func(uni ut.Translator) error {
@@ -87,8 +102,7 @@ func NewValidator() (*validator.Validate, ut.Translator, error) {
 			t, _ := uni.T("oneof", fe.Field(), fe.Param(), fmt.Sprint(fe.Value()))
 			return t
 		},
-	)
-	if err != nil {
+	); err != nil {
 		return nil, nil, err
 	}
 	return validate, translator, nil

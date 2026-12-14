@@ -18,7 +18,8 @@ func NewHandlerLive(
 	if err != nil {
 		return nil, fmt.Errorf("oidc provider: %w", err)
 	}
+	crypto := newCryptoRand()
 	db := newPostgres(pool)
-	uc := newService(conf, db, logger, provider, timer)
+	uc := newService(conf, crypto, db, logger, provider, timer)
 	return newHandler(uc, logger), nil
 }

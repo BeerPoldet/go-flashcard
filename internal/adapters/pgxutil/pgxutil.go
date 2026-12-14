@@ -13,3 +13,11 @@ func PgText(s string) pgtype.Text {
 func PgTimestamptz(t time.Time) pgtype.Timestamptz {
 	return pgtype.Timestamptz{Time: t, Valid: !t.IsZero()}
 }
+
+func PgUUID(s string) (pgtype.UUID, error) {
+	var uuid pgtype.UUID
+	if err := uuid.Scan(s); err != nil {
+		return uuid, err
+	}
+	return uuid, nil
+}

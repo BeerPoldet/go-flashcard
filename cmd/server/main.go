@@ -58,6 +58,7 @@ func main() {
 		return
 	}
 	mux.HandleFunc("POST /auth/google", authHandler.OAuthGoogleVerify)
+	mux.HandleFunc("POST /auth/refresh", authHandler.AuthRefresh)
 
 	flashcardlistHandler := flashcardlist.NewHandlerLive(pool, lgr)
 	mux.Handle("GET /flashcards", authHandler.AuthMiddleware(

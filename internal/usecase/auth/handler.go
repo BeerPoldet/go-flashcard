@@ -19,9 +19,11 @@ type usecase interface {
 		ctx context.Context,
 		client clientType,
 		idToken string,
-	) (tokenResult, error)
+	) (authorizationResult, error)
 
 	VerifyToken(tokenString string) (string, error)
+
+	RefreshToken(ctx context.Context, tokenString string) (authorizationResult, error)
 }
 
 type Handler struct {
@@ -158,7 +160,7 @@ func (h *Handler) OAuthGoogleVerify(w http.ResponseWriter, r *http.Request) {
 		)
 		return
 
-	case errors.Is(err, errAccountExists):
+	case errors.Is(err, errRecordExists):
 		h.logger.Debug("handle oauth google verify: account exists", "err", err)
 		httpserver.WriteJSON(
 			http.StatusConflict,
@@ -178,38 +180,152 @@ func (h *Handler) OAuthGoogleVerify(w http.ResponseWriter, r *http.Request) {
 	}
 	httpserver.WriteJSON(
 		http.StatusOK,
-		oauthGoogleVerifyResponse{
-			AccessToken: result.token,
-			TokenType:   result.tokenType,
-			ExpiresIn:   result.expiresIn,
+		authResponse{
+			AccessToken: jwtResponse{
+				Token:     result.accessToken.token,
+				TokenType: result.accessToken.tokenType,
+				ExpiresIn: result.accessToken.expiresIn,
+			},
+			RefreshToken: jwtResponse{
+				Token:     result.refreshToken.token,
+				TokenType: result.refreshToken.tokenType,
+				ExpiresIn: result.refreshToken.expiresIn,
+			},
 		},
 		w,
 		h.logger,
 	)
 }
 
-func (h *Handler) AuthMiddleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		tokenString := r.Header.Get("Authorization")
-		if tokenString == "" {
-			httpserver.WriteJSON(
-				http.StatusUnauthorized,
-				httpserver.ErrorResponse{
-					Code:        "unauthorized",
-					Description: "missing authorization header",
-				},
-				w,
-				h.logger,
-			)
+type authRefreshPayload struct {
+	RefreshToken string `json:"refresh_token" validate:"required"`
+}
+
+func (h *Handler) AuthRefresh(w http.ResponseWriter, r *http.Request) {
+	var payload authRefreshPayload
+	err := json.NewDecoder(r.Body).Decode(&payload)
+	if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+		h.logger.Debug("handle auth refresh: decode payload: max bytes", "err", err)
+		httpserver.WriteJSON(
+			http.StatusRequestEntityTooLarge,
+			httpserver.ErrorResponse{
+				Code:        "payload_too_large",
+				Description: "body request payload is too large",
+			},
+			w,
+			h.logger,
+		)
+		return
+	}
+	if err != nil {
+		h.logger.Debug("handle auth refresh: decode payload", "err", err)
+		httpserver.WriteJSON(
+			http.StatusBadRequest,
+			httpserver.ErrorResponse{
+				Code:        "payload_error",
+				Description: "body request payload is incorrect",
+			},
+			w,
+			h.logger,
+		)
+		return
+	}
+	if err := h.validate.Struct(&payload); err != nil {
+		ves, ok := errors.AsType[validator.ValidationErrors](err)
+		if !ok {
+			h.logger.Error("handle auth refresh: validate payload: validation", "err", err)
+			httpserver.WriteInternalServerError(w, h.logger)
 			return
 		}
-		scheme, token, ok := strings.Cut(tokenString, " ")
-		if !ok || !strings.EqualFold(scheme, "Bearer") {
+		h.logger.Debug("handle auth refresh: validate payload", "err", err)
+		httpserver.WriteJSON(
+			http.StatusBadRequest,
+			httpserver.ErrorResponse{
+				Code: "validation_error",
+				Description: fmt.Sprintf(
+					"body request payload validation error: %s",
+					httpserver.ValidationErrorMessage(ves, h.translator),
+				),
+			},
+			w,
+			h.logger,
+		)
+		return
+	}
+
+	result, err := h.uc.RefreshToken(r.Context(), payload.RefreshToken)
+	switch {
+	case errors.Is(err, errInvalidClaim):
+		h.logger.Debug("handle auth refresh: invalid claims", "err", err)
+		httpserver.WriteJSON(
+			http.StatusUnauthorized,
+			httpserver.ErrorResponse{
+				Code:        "unauthorized",
+				Description: "the request is unauthorized",
+			},
+			w,
+			h.logger,
+		)
+		return
+
+	case errors.Is(err, errRecordNotFound):
+		h.logger.Debug("handle auth refresh: valid refresh token not found", "err", err)
+		httpserver.WriteJSON(
+			http.StatusUnauthorized,
+			httpserver.ErrorResponse{
+				Code:        "unauthorized",
+				Description: "the request is unauthorized",
+			},
+			w,
+			h.logger,
+		)
+		return
+
+	case err != nil:
+		h.logger.Error("handle auth refresh failed", "err", err)
+		httpserver.WriteInternalServerError(w, h.logger)
+		return
+	}
+	httpserver.WriteJSON(
+		http.StatusOK,
+		authResponse{
+			AccessToken: jwtResponse{
+				Token:     result.accessToken.token,
+				TokenType: result.accessToken.tokenType,
+				ExpiresIn: result.accessToken.expiresIn,
+			},
+			RefreshToken: jwtResponse{
+				Token:     result.refreshToken.token,
+				TokenType: result.refreshToken.tokenType,
+				ExpiresIn: result.refreshToken.expiresIn,
+			},
+		},
+		w,
+		h.logger,
+	)
+}
+
+func getAuthorizationHeader(r *http.Request) (string, error) {
+	tokenString := r.Header.Get("Authorization")
+	if tokenString == "" {
+		return "", errAuthHeaderNotFound
+	}
+	scheme, token, ok := strings.Cut(tokenString, " ")
+	if !ok || !strings.EqualFold(scheme, "Bearer") {
+		return "", errAuthHeaderNotFound
+	}
+	return token, nil
+}
+
+func (h *Handler) AuthMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		token, err := getAuthorizationHeader(r)
+		if err != nil {
 			httpserver.WriteJSON(
 				http.StatusUnauthorized,
 				httpserver.ErrorResponse{
 					Code:        "unauthorized",
-					Description: "bad token format",
+					Description: "missing or invalid authorization header",
 				},
 				w,
 				h.logger,
@@ -242,8 +358,13 @@ func (h *Handler) AuthMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-type oauthGoogleVerifyResponse struct {
-	AccessToken string `json:"access_token"`
-	TokenType   string `json:"token_type"`
-	ExpiresIn   int    `json:"expires_in"`
+type authResponse struct {
+	AccessToken  jwtResponse `json:"access_token"`
+	RefreshToken jwtResponse `json:"refresh_token"`
+}
+
+type jwtResponse struct {
+	Token     string `json:"token"`
+	TokenType string `json:"token_type"`
+	ExpiresIn int    `json:"expires_in"`
 }

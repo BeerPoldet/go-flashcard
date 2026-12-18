@@ -1,0 +1,12 @@
+[server]
+address = "localhost:3000"
+
+[db]
+connectionURI = "postgres://username:password@localhost:5432/flashcard"
+
+[auth.google.ios]
+clientId = "xxx.apps.googleusercontent.com"
+
+[auth.jwt]
+privateKey = ""
+publicKey = ""

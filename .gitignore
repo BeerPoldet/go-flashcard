@@ -1,4 +1,6 @@
 /tmp
+/bin
 config.*.toml
+!config.*.example.toml
 .env
 .DS_Store

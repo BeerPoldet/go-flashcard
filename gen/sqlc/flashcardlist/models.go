@@ -10,6 +10,7 @@ import (
 
 type Flashcard struct {
 	ID        int32
+	UserID    pgtype.UUID
 	Title     string
 	Content   string
 	CreatedAt pgtype.Timestamptz

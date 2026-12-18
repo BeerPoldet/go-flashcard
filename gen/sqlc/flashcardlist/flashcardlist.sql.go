@@ -12,7 +12,7 @@ import (
 )
 
 const flashcardListByCreatedAtAsc = `-- name: FlashcardListByCreatedAtAsc :many
-SELECT id, title, content, created_at FROM flashcards
+SELECT id, user_id, title, content, created_at FROM flashcards
 ORDER BY created_at ASC, id ASC
 LIMIT $1
 `
@@ -28,6 +28,7 @@ func (q *Queries) FlashcardListByCreatedAtAsc(ctx context.Context, lim int32) ([
 		var i Flashcard
 		if err := rows.Scan(
 			&i.ID,
+			&i.UserID,
 			&i.Title,
 			&i.Content,
 			&i.CreatedAt,
@@ -43,7 +44,7 @@ func (q *Queries) FlashcardListByCreatedAtAsc(ctx context.Context, lim int32) ([
 }
 
 const flashcardListByCreatedAtAscAfter = `-- name: FlashcardListByCreatedAtAscAfter :many
-SELECT id, title, content, created_at FROM flashcards
+SELECT id, user_id, title, content, created_at FROM flashcards
 WHERE (created_at, id) > ($1::timestamptz, $2::int)
 ORDER BY created_at ASC, id ASC
 LIMIT $3
@@ -66,6 +67,7 @@ func (q *Queries) FlashcardListByCreatedAtAscAfter(ctx context.Context, arg Flas
 		var i Flashcard
 		if err := rows.Scan(
 			&i.ID,
+			&i.UserID,
 			&i.Title,
 			&i.Content,
 			&i.CreatedAt,
@@ -81,7 +83,7 @@ func (q *Queries) FlashcardListByCreatedAtAscAfter(ctx context.Context, arg Flas
 }
 
 const flashcardListByCreatedAtDesc = `-- name: FlashcardListByCreatedAtDesc :many
-SELECT id, title, content, created_at FROM flashcards
+SELECT id, user_id, title, content, created_at FROM flashcards
 ORDER BY created_at DESC, id DESC
 LIMIT $1
 `
@@ -97,6 +99,7 @@ func (q *Queries) FlashcardListByCreatedAtDesc(ctx context.Context, lim int32) (
 		var i Flashcard
 		if err := rows.Scan(
 			&i.ID,
+			&i.UserID,
 			&i.Title,
 			&i.Content,
 			&i.CreatedAt,
@@ -112,7 +115,7 @@ func (q *Queries) FlashcardListByCreatedAtDesc(ctx context.Context, lim int32) (
 }
 
 const flashcardListByCreatedAtDescAfter = `-- name: FlashcardListByCreatedAtDescAfter :many
-SELECT id, title, content, created_at FROM flashcards
+SELECT id, user_id, title, content, created_at FROM flashcards
 WHERE (created_at, id) < ($1::timestamptz, $2::int)
 ORDER BY created_at DESC, id DESC
 LIMIT $3
@@ -135,6 +138,7 @@ func (q *Queries) FlashcardListByCreatedAtDescAfter(ctx context.Context, arg Fla
 		var i Flashcard
 		if err := rows.Scan(
 			&i.ID,
+			&i.UserID,
 			&i.Title,
 			&i.Content,
 			&i.CreatedAt,

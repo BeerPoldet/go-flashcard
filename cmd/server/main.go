@@ -19,14 +19,14 @@ const maxBodyBytes = 1 << 20 // 1 MB
 func main() {
 	lgr := logger.NewLogger()
 
-	config, err := loadConfig()
+	cfg, err := loadConfig()
 	if err != nil {
 		lgr.Error("loadConfig failed", "error", err)
 		return
 	}
 
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, config.DB.ConnectionURI)
+	pool, err := pgxpool.New(ctx, cfg.DB.ConnectionURI)
 	if err != nil {
 		lgr.Error("create pgxpool failed", "error", err)
 		return
@@ -37,18 +37,18 @@ func main() {
 
 	tim := timer.NewTimer()
 
-	privateKey, err := config.getPrivateKey()
+	privateKey, err := cfg.getPrivateKey()
 	if err != nil {
 		lgr.Error("get private key", "error", err)
 		return
 	}
-	publicKey, err := config.getPublicKey()
+	publicKey, err := cfg.getPublicKey()
 	if err != nil {
 		lgr.Error("get public key", "error", err)
 		return
 	}
 	authConf := auth.NewConfig(
-		config.Auth.GoogleOAuth.IOS.ClientID,
+		cfg.Auth.GoogleOAuth.IOS.ClientID,
 		privateKey,
 		publicKey,
 	)
@@ -70,12 +70,12 @@ func main() {
 		http.HandlerFunc(flashcardcreateHandler.FlashcardCreate),
 	))
 
-	listener, err := net.Listen("tcp", config.Server.Address)
+	listener, err := net.Listen("tcp", cfg.Server.Address)
 	if err != nil {
 		lgr.Error("listen failed", "error", err)
 		return
 	}
-	lgr.Info("Starting server at", "address", "http://"+config.Server.Address)
+	lgr.Info("Starting server at", "address", "http://"+cfg.Server.Address)
 	err = http.Serve(listener, httpserver.LimitBody(maxBodyBytes, mux))
 	if err != nil {
 		lgr.Error("Server stopped", "error", err)

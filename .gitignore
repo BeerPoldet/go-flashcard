@@ -1,5 +1,4 @@
 /tmp
-/server
-config.toml
+config.*.toml
 .env
 .DS_Store

@@ -33,7 +33,7 @@ type config struct {
 
 func loadConfig() (*config, error) {
 	var cfg config
-	if err := cleanenv.ReadConfig("config.toml", &cfg); err != nil {
+	if err := cleanenv.ReadConfig("config.server.toml", &cfg); err != nil {
 		return nil, err
 	}
 	return &cfg, nil

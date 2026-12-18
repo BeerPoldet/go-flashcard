@@ -1,12 +1,15 @@
-.PHONY: init dev build lint fmt sqlc migrate-up migrate-down
+.PHONY: init dev-server dev-quizsend build lint fmt sqlc migrate-up migrate-down
 
 init:
 	brew install pre-commit
 	pre-commit install
 	go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 
-dev:
-	go tool air run
+dev-server:
+	go tool air -c .air.server.toml
+
+dev-quizsend:
+	JOB_NAME=quizsend go tool air -c .air.worker.toml
 
 build:
 	go build cmd/...

@@ -5,24 +5,24 @@ import (
 	"fmt"
 	"time"
 
-	sqlcflashcardlist "github.com/beerpoldet/flash-card-go/gen/sqlc/flashcardlist"
+	sqlc "github.com/beerpoldet/flash-card-go/gen/sqlc/flashcardlist"
 	pgxutil "github.com/beerpoldet/flash-card-go/internal/adapters/pgxutil"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type postgres struct {
-	queries *sqlcflashcardlist.Queries
+	query *sqlc.Queries
 }
 
 func newPostgres(pool *pgxpool.Pool) *postgres {
-	return &postgres{queries: sqlcflashcardlist.New(pool)}
+	return &postgres{query: sqlc.New(pool)}
 }
 
 func (p *postgres) ListFlashcardsByCreatedAtAsc(
 	ctx context.Context,
 	limit int32,
 ) ([]flashcard, error) {
-	flashcards, err := p.queries.FlashcardListByCreatedAtAsc(ctx, limit)
+	flashcards, err := p.query.FlashcardListByCreatedAtAsc(ctx, limit)
 	if err != nil {
 		return []flashcard{}, fmt.Errorf("ListFlashcards: %w", err)
 	}
@@ -35,9 +35,9 @@ func (p *postgres) ListFlashcardsByCreatedAtAscAfter(
 	id int32,
 	limit int32,
 ) ([]flashcard, error) {
-	flashcards, err := p.queries.FlashcardListByCreatedAtAscAfter(
+	flashcards, err := p.query.FlashcardListByCreatedAtAscAfter(
 		ctx,
-		sqlcflashcardlist.FlashcardListByCreatedAtAscAfterParams{
+		sqlc.FlashcardListByCreatedAtAscAfterParams{
 			Lim:       limit,
 			CreatedAt: pgxutil.PgTimestamptz(createdAt),
 			ID:        id,
@@ -53,7 +53,7 @@ func (p *postgres) ListFlashcardsByCreatedAtDesc(
 	ctx context.Context,
 	limit int32,
 ) ([]flashcard, error) {
-	flashcards, err := p.queries.FlashcardListByCreatedAtDesc(ctx, limit)
+	flashcards, err := p.query.FlashcardListByCreatedAtDesc(ctx, limit)
 	if err != nil {
 		return []flashcard{}, fmt.Errorf("ListFlashcards: %w", err)
 	}
@@ -66,9 +66,9 @@ func (p *postgres) ListFlashcardsByCreatedAtDescAfter(
 	id int32,
 	limit int32,
 ) ([]flashcard, error) {
-	flashcards, err := p.queries.FlashcardListByCreatedAtDescAfter(
+	flashcards, err := p.query.FlashcardListByCreatedAtDescAfter(
 		ctx,
-		sqlcflashcardlist.FlashcardListByCreatedAtDescAfterParams{
+		sqlc.FlashcardListByCreatedAtDescAfterParams{
 			Lim:       limit,
 			CreatedAt: pgxutil.PgTimestamptz(createdAt),
 			ID:        id,
@@ -80,7 +80,7 @@ func (p *postgres) ListFlashcardsByCreatedAtDescAfter(
 	return asFlashcards(flashcards), nil
 }
 
-func asFlashcards(flashcards []sqlcflashcardlist.Flashcard) []flashcard {
+func asFlashcards(flashcards []sqlc.Flashcard) []flashcard {
 	flashcardModels := make([]flashcard, 0, len(flashcards))
 	for _, f := range flashcards {
 		flashcardModels = append(flashcardModels, asFlashcard(&f))
@@ -88,7 +88,7 @@ func asFlashcards(flashcards []sqlcflashcardlist.Flashcard) []flashcard {
 	return flashcardModels
 }
 
-func asFlashcard(f *sqlcflashcardlist.Flashcard) flashcard {
+func asFlashcard(f *sqlc.Flashcard) flashcard {
 	return flashcard{
 		ID:        f.ID,
 		Title:     f.Title,

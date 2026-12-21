@@ -3,7 +3,7 @@
 //   sqlc v1.31.1
 // source: flashcardcreate.sql
 
-package sqlcflashcardcreate
+package sqlcgen
 
 import (
 	"context"

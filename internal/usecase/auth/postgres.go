@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	sqlcauth "github.com/beerpoldet/flash-card-go/gen/sqlc/auth"
+	sqlc "github.com/beerpoldet/flash-card-go/gen/sqlc/auth"
 	"github.com/beerpoldet/flash-card-go/internal/adapters/pgxutil"
 	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
@@ -16,13 +16,13 @@ import (
 
 type postgres struct {
 	pool  *pgxpool.Pool
-	query *sqlcauth.Queries
+	query *sqlc.Queries
 }
 
 func newPostgres(pool *pgxpool.Pool) *postgres {
 	return &postgres{
 		pool:  pool,
-		query: sqlcauth.New(pool),
+		query: sqlc.New(pool),
 	}
 }
 
@@ -48,7 +48,7 @@ func (p *postgres) selectAccountByProvider(
 ) (account, error) {
 	result, err := p.query.SelectAccountByProvider(
 		ctx,
-		sqlcauth.SelectAccountByProviderParams{Provider: provider, ProviderUserID: providerUserID},
+		sqlc.SelectAccountByProviderParams{Provider: provider, ProviderUserID: providerUserID},
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return account{}, fmt.Errorf("select account by provider: %w", errRecordNotFound)
@@ -82,7 +82,7 @@ func (p *postgres) insertUser(
 	ctx context.Context,
 	user newUser,
 ) (string, error) {
-	userID, err := p.query.InsertUser(ctx, sqlcauth.InsertUserParams{
+	userID, err := p.query.InsertUser(ctx, sqlc.InsertUserParams{
 		DisplayName:     pgxutil.PgText(user.displayName),
 		AvatarUrl:       pgxutil.PgText(user.avatarURL),
 		Email:           pgxutil.PgText(user.email),
@@ -108,7 +108,7 @@ func (p *postgres) insertAccount(
 	if err != nil {
 		return account{}, fmt.Errorf("parse user id: %w", err)
 	}
-	if err := p.query.InsertAccount(ctx, sqlcauth.InsertAccountParams{
+	if err := p.query.InsertAccount(ctx, sqlc.InsertAccountParams{
 		UserID:         userIDUUID,
 		Provider:       acc.provider,
 		ProviderUserID: acc.providerUserID,
@@ -132,7 +132,7 @@ func (p *postgres) updateAccountLastLogin(
 ) error {
 	err := p.query.UpdateAccountLastLogin(
 		ctx,
-		sqlcauth.UpdateAccountLastLoginParams{
+		sqlc.UpdateAccountLastLoginParams{
 			Provider:       provider,
 			ProviderUserID: providerUserID,
 		},
@@ -154,7 +154,7 @@ func (p *postgres) selectRefreshTokenForUpdate(
 	}
 	_, err = p.query.SelectRefreshTokenForUpdate(
 		ctx,
-		sqlcauth.SelectRefreshTokenForUpdateParams{
+		sqlc.SelectRefreshTokenForUpdateParams{
 			UserID: userIDUUID,
 			Jti:    jti,
 		},
@@ -178,7 +178,7 @@ func (p *postgres) insertRefreshToken(
 	if err != nil {
 		return fmt.Errorf("parse user id: %w", err)
 	}
-	_, err = p.query.InsertRefreshToken(ctx, sqlcauth.InsertRefreshTokenParams{
+	_, err = p.query.InsertRefreshToken(ctx, sqlc.InsertRefreshTokenParams{
 		UserID:    userIDUUID,
 		Jti:       jti,
 		ExpiresAt: pgxutil.PgTimestamptz(expiresAt),
@@ -204,7 +204,7 @@ func (p *postgres) updateRefreshTokenUsedAt(
 	if err != nil {
 		return fmt.Errorf("parse user id: %w", err)
 	}
-	_, err = p.query.UpdateRefreshTokenUsedAt(ctx, sqlcauth.UpdateRefreshTokenUsedAtParams{
+	_, err = p.query.UpdateRefreshTokenUsedAt(ctx, sqlc.UpdateRefreshTokenUsedAtParams{
 		UserID: userIDUUID,
 		Jti:    jti,
 	})

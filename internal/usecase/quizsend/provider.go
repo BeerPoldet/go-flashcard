@@ -6,6 +6,7 @@ import (
 
 func NewWorkerLive(pool *pgxpool.Pool, lgr logger) *Worker {
 	db := newPostgres(pool)
-	uc := newService(db, lgr)
+	fm := newFirebaseMessaging()
+	uc := newService(db, lgr, fm)
 	return newWorker(uc, lgr)
 }

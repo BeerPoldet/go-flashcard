@@ -5,7 +5,7 @@ sql:
     queries: "db/queries/auth"
     gen:
       go:
-        package: "sqlcauth"
+        package: "sqlcgen"
         out: "gen/sqlc/auth"
         sql_package: "pgx/v5"
         omit_unused_structs: true
@@ -14,7 +14,7 @@ sql:
     queries: "db/queries/flashcardcreate"
     gen:
       go:
-        package: "sqlcflashcardcreate"
+        package: "sqlcgen"
         out: "gen/sqlc/flashcardcreate"
         sql_package: "pgx/v5"
         omit_unused_structs: true
@@ -23,7 +23,16 @@ sql:
     queries: "db/queries/flashcardlist"
     gen:
       go:
-        package: "sqlcflashcardlist"
+        package: "sqlcgen"
         out: "gen/sqlc/flashcardlist"
+        sql_package: "pgx/v5"
+        omit_unused_structs: true
+  - engine: "postgresql"
+    schema: "db/migrations"
+    queries: "db/queries/quizsend"
+    gen:
+      go:
+        package: "sqlcgen"
+        out: "gen/sqlc/quizsend"
         sql_package: "pgx/v5"
         omit_unused_structs: true

@@ -4,17 +4,17 @@ import (
 	"context"
 	"fmt"
 
-	sqlcflashcardcreate "github.com/beerpoldet/flash-card-go/gen/sqlc/flashcardcreate"
+	sqlc "github.com/beerpoldet/flash-card-go/gen/sqlc/flashcardcreate"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type postgres struct {
-	queries *sqlcflashcardcreate.Queries
+	query *sqlc.Queries
 }
 
 func newPostgres(pool *pgxpool.Pool) *postgres {
 	return &postgres{
-		queries: sqlcflashcardcreate.New(pool),
+		query: sqlc.New(pool),
 	}
 }
 
@@ -23,7 +23,7 @@ func (p *postgres) insertFlashcard(
 	title string,
 	content string,
 ) (insertedFlashcard, error) {
-	result, err := p.queries.InsertFlashcard(ctx, sqlcflashcardcreate.InsertFlashcardParams{
+	result, err := p.query.InsertFlashcard(ctx, sqlc.InsertFlashcardParams{
 		Title:   title,
 		Content: content,
 	})

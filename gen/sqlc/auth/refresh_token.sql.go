@@ -3,7 +3,7 @@
 //   sqlc v1.31.1
 // source: refresh_token.sql
 
-package sqlcauth
+package sqlcgen
 
 import (
 	"context"

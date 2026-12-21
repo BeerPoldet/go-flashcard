@@ -1,4 +1,4 @@
-.PHONY: init dev-server dev-quizsend build lint fmt sqlc migrate-up migrate-down
+.PHONY: init dev-server dev-quizsend build run-server run-quizsend lint fmt sqlc migrate-up migrate-down
 
 init:
 	brew install pre-commit
@@ -13,6 +13,12 @@ dev-quizsend:
 
 build:
 	go build -o bin/ ./cmd/...
+
+run-server:
+	./bin/server
+
+run-quizsend:
+	JOB_NAME=quizsend ./bin/worker
 
 lint:
 	golangci-lint run ./...

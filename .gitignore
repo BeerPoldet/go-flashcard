@@ -4,3 +4,4 @@ config.*.toml
 !config.*.example.toml
 .env
 .DS_Store
+firebase-sa-key.json

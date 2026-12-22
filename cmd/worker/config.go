@@ -17,6 +17,10 @@ type config struct {
 	DB struct {
 		ConnectionURI string `toml:"connectionURI" env:"DB_CONNECTION_URI"`
 	} `toml:"db"`
+
+	Firebase struct {
+		ServiceAccountKeyPath string `toml:"serviceAccountKeyPath" env:"FIREBASE_SERVICE_ACCOUNT_KEY_PATH"`
+	} `toml:"firebase"`
 }
 
 func loadConfig() (*config, error) {

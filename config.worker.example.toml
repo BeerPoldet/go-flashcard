@@ -1,2 +1,5 @@
 [db]
 connectionURI = "postgres://username:password@localhost:5432/flashcard"
+
+[firebase]
+serviceAccountKeyPath = "./firebase-sa-key.json"

@@ -46,7 +46,15 @@ func run(lgr *slog.Logger) error {
 	var w worker
 	switch cfg.Job.Name {
 	case "quizsend":
-		w = quizsend.NewWorkerLive(pool, lgr)
+		w, err = quizsend.NewWorkerLive(
+			ctx,
+			pool,
+			lgr,
+			quizsend.Config{FirebaseServiceAccountKeyPath: cfg.Firebase.ServiceAccountKeyPath},
+		)
+		if err != nil {
+			return fmt.Errorf("init new worker live: %w", err)
+		}
 	default:
 		return fmt.Errorf(
 			"specified worker doesn't match available workers: job name %q",

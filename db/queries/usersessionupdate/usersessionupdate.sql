@@ -8,7 +8,7 @@ WHERE
   AND firebase_cloud_messaging_token = @firebase_cloud_messaging_token
   AND revoked_at IS NULL;
 
--- name: UpdateFirebaseCloudMessagingToken :exec
+-- name: UpdateFirebaseCloudMessagingByID :execrows
 UPDATE user_sessions
 SET
   firebase_cloud_messaging_token = @firebase_cloud_messaging_token,

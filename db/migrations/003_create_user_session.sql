@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 CREATE INDEX user_session_user_id_idx
   ON user_sessions (user_id);
 CREATE UNIQUE INDEX user_session_firebase_cloud_messaging_uniq
-  ON user_sessions (firebase_cloud_messaging_token);
+  ON user_sessions (firebase_cloud_messaging_token) WHERE revoked_at IS NULL;
 CREATE UNIQUE INDEX user_session_device_id_uniq
   ON user_sessions (device_id) WHERE revoked_at IS NULL;
 

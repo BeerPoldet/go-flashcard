@@ -15,6 +15,7 @@ import (
 	"github.com/beerpoldet/flash-card-go/internal/adapters/logger"
 	"github.com/beerpoldet/flash-card-go/internal/adapters/timer"
 	"github.com/beerpoldet/flash-card-go/internal/usecase/auth"
+	"github.com/beerpoldet/flash-card-go/internal/usecase/firebaseregister"
 	"github.com/beerpoldet/flash-card-go/internal/usecase/flashcardcreate"
 	"github.com/beerpoldet/flash-card-go/internal/usecase/flashcardlist"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -65,6 +66,11 @@ func run(lgr *slog.Logger) error {
 	}
 	mux.HandleFunc("POST /auth/google", authHandler.OAuthGoogleVerify)
 	mux.HandleFunc("POST /auth/refresh", authHandler.AuthRefresh)
+
+	firebaseregisterHandler := firebaseregister.NewHandlerLive(pool, lgr)
+	mux.Handle("POST /firebase/token", authHandler.AuthMiddleware(
+		http.HandlerFunc(firebaseregisterHandler.FirebaseRegister),
+	))
 
 	flashcardlistHandler := flashcardlist.NewHandlerLive(pool, lgr)
 	mux.Handle("GET /flashcards", authHandler.AuthMiddleware(

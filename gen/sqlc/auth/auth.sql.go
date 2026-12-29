@@ -86,6 +86,57 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (pgtype.
 	return id, err
 }
 
+const insertUserSession = `-- name: InsertUserSession :one
+INSERT INTO user_sessions (
+  device_id,
+  device_name,
+  platform,
+  user_id
+)
+VALUES (
+  $1,
+  $2,
+  $3,
+  $4
+)
+RETURNING id
+`
+
+type InsertUserSessionParams struct {
+	DeviceID   string
+	DeviceName string
+	Platform   string
+	UserID     pgtype.UUID
+}
+
+func (q *Queries) InsertUserSession(ctx context.Context, arg InsertUserSessionParams) (pgtype.UUID, error) {
+	row := q.db.QueryRow(ctx, insertUserSession,
+		arg.DeviceID,
+		arg.DeviceName,
+		arg.Platform,
+		arg.UserID,
+	)
+	var id pgtype.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const revokeUserSessionByDeviceId = `-- name: RevokeUserSessionByDeviceId :exec
+UPDATE user_sessions
+SET
+  updated_at = NOW(),
+  revoked_at = NOW(),
+  firebase_cloud_messaging_token = NULL
+WHERE
+  device_id = $1
+  AND revoked_at IS NULL
+`
+
+func (q *Queries) RevokeUserSessionByDeviceId(ctx context.Context, deviceID string) error {
+	_, err := q.db.Exec(ctx, revokeUserSessionByDeviceId, deviceID)
+	return err
+}
+
 const selectAccountByProvider = `-- name: SelectAccountByProvider :one
 SELECT
   accounts.user_id AS account_user_id,

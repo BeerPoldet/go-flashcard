@@ -5,7 +5,8 @@ import "context"
 type authCtxKey struct{}
 
 type AuthInfo struct {
-	UserID string
+	UserID    string
+	SessionID string
 }
 
 func WithAuthInfo(ctx context.Context, authInfo AuthInfo) context.Context {

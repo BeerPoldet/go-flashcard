@@ -147,16 +147,22 @@ func (p *postgres) selectRefreshTokenForUpdate(
 	ctx context.Context,
 	jti string,
 	userID string,
+	sessionID string,
 ) error {
 	userIDUUID, err := pgxutil.PgUUID(userID)
 	if err != nil {
 		return fmt.Errorf("parse user id: %w", err)
 	}
+	sessionIDUUID, err := pgxutil.PgUUID(sessionID)
+	if err != nil {
+		return fmt.Errorf("parse session id: %w", err)
+	}
 	_, err = p.query.SelectRefreshTokenForUpdate(
 		ctx,
 		sqlc.SelectRefreshTokenForUpdateParams{
-			UserID: userIDUUID,
-			Jti:    jti,
+			UserID:    userIDUUID,
+			SessionID: sessionIDUUID,
+			Jti:       jti,
 		},
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -172,15 +178,21 @@ func (p *postgres) insertRefreshToken(
 	ctx context.Context,
 	jti string,
 	userID string,
+	sessionID string,
 	expiresAt time.Time,
 ) error {
 	userIDUUID, err := pgxutil.PgUUID(userID)
 	if err != nil {
 		return fmt.Errorf("parse user id: %w", err)
 	}
+	sessionIDUUID, err := pgxutil.PgUUID(sessionID)
+	if err != nil {
+		return fmt.Errorf("parse session id: %w", err)
+	}
 	_, err = p.query.InsertRefreshToken(ctx, sqlc.InsertRefreshTokenParams{
 		UserID:    userIDUUID,
 		Jti:       jti,
+		SessionID: sessionIDUUID,
 		ExpiresAt: pgxutil.PgTimestamptz(expiresAt),
 	})
 	if err != nil {
@@ -199,14 +211,20 @@ func (p *postgres) updateRefreshTokenUsedAt(
 	ctx context.Context,
 	jti string,
 	userID string,
+	sessionID string,
 ) error {
 	userIDUUID, err := pgxutil.PgUUID(userID)
 	if err != nil {
 		return fmt.Errorf("parse user id: %w", err)
 	}
+	sessionIDUUID, err := pgxutil.PgUUID(sessionID)
+	if err != nil {
+		return fmt.Errorf("parse session id: %w", err)
+	}
 	_, err = p.query.UpdateRefreshTokenUsedAt(ctx, sqlc.UpdateRefreshTokenUsedAtParams{
-		UserID: userIDUUID,
-		Jti:    jti,
+		UserID:    userIDUUID,
+		SessionID: sessionIDUUID,
+		Jti:       jti,
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("update refresh token used at no rows: %w", errRecordNotFound)
@@ -215,4 +233,38 @@ func (p *postgres) updateRefreshTokenUsedAt(
 		return fmt.Errorf("update refresh token used at: %w", err)
 	}
 	return nil
+}
+
+func (p *postgres) revokeUserSessionByDeviceId(
+	ctx context.Context,
+	deviceID string,
+) error {
+	err := p.query.RevokeUserSessionByDeviceId(ctx, deviceID)
+	if err != nil {
+		return fmt.Errorf("revoke user session by device id: %w", err)
+	}
+	return nil
+}
+
+func (p *postgres) insertUserSession(
+	ctx context.Context,
+	deviceID string,
+	deviceName string,
+	platform clientType,
+	userID string,
+) (string, error) {
+	userIDUUID, err := pgxutil.PgUUID(userID)
+	if err != nil {
+		return "", fmt.Errorf("parse user id: %w", err)
+	}
+	id, err := p.query.InsertUserSession(ctx, sqlc.InsertUserSessionParams{
+		DeviceID:   deviceID,
+		DeviceName: deviceName,
+		Platform:   string(platform),
+		UserID:     userIDUUID,
+	})
+	if err != nil {
+		return "", fmt.Errorf("insert user session: %w", err)
+	}
+	return id.String(), nil
 }

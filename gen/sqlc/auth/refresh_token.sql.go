@@ -14,25 +14,33 @@ import (
 const insertRefreshToken = `-- name: InsertRefreshToken :one
 INSERT INTO refresh_tokens (
   user_id,
+  session_id,
   jti,
   expires_at
 )
 VALUES (
   $1,
   $2,
-  $3
+  $3,
+  $4
 )
 RETURNING id
 `
 
 type InsertRefreshTokenParams struct {
 	UserID    pgtype.UUID
+	SessionID pgtype.UUID
 	Jti       string
 	ExpiresAt pgtype.Timestamptz
 }
 
 func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshTokenParams) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, insertRefreshToken, arg.UserID, arg.Jti, arg.ExpiresAt)
+	row := q.db.QueryRow(ctx, insertRefreshToken,
+		arg.UserID,
+		arg.SessionID,
+		arg.Jti,
+		arg.ExpiresAt,
+	)
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err
@@ -40,27 +48,31 @@ func (q *Queries) InsertRefreshToken(ctx context.Context, arg InsertRefreshToken
 
 const selectRefreshTokenForUpdate = `-- name: SelectRefreshTokenForUpdate :one
 SELECT
-  refresh_tokens.id
-FROM refresh_tokens
+  rt.id AS refresh_token_id
+FROM refresh_tokens rt
+JOIN user_sessions us ON us.id = rt.session_id
 WHERE
-  user_id = $1
-  AND jti = $2
-  AND used_at IS NULL
-  AND revoked_at IS NULL
-  AND expires_at > NOW()
-FOR UPDATE
+  rt.user_id = $1
+  AND rt.session_id = $2
+  AND rt.jti = $3
+  AND rt.used_at IS NULL
+  AND rt.revoked_at IS NULL
+  AND rt.expires_at > NOW()
+  AND us.revoked_at IS NULL
+FOR UPDATE OF rt
 `
 
 type SelectRefreshTokenForUpdateParams struct {
-	UserID pgtype.UUID
-	Jti    string
+	UserID    pgtype.UUID
+	SessionID pgtype.UUID
+	Jti       string
 }
 
 func (q *Queries) SelectRefreshTokenForUpdate(ctx context.Context, arg SelectRefreshTokenForUpdateParams) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, selectRefreshTokenForUpdate, arg.UserID, arg.Jti)
-	var id pgtype.UUID
-	err := row.Scan(&id)
-	return id, err
+	row := q.db.QueryRow(ctx, selectRefreshTokenForUpdate, arg.UserID, arg.SessionID, arg.Jti)
+	var refresh_token_id pgtype.UUID
+	err := row.Scan(&refresh_token_id)
+	return refresh_token_id, err
 }
 
 const updateRefreshTokenUsedAt = `-- name: UpdateRefreshTokenUsedAt :one
@@ -69,18 +81,20 @@ SET
   used_at = NOW()
 WHERE
   user_id = $1
-  AND jti = $2
+  AND session_id = $2
+  AND jti = $3
   AND used_at IS NULL
 RETURNING id
 `
 
 type UpdateRefreshTokenUsedAtParams struct {
-	UserID pgtype.UUID
-	Jti    string
+	UserID    pgtype.UUID
+	SessionID pgtype.UUID
+	Jti       string
 }
 
 func (q *Queries) UpdateRefreshTokenUsedAt(ctx context.Context, arg UpdateRefreshTokenUsedAtParams) (pgtype.UUID, error) {
-	row := q.db.QueryRow(ctx, updateRefreshTokenUsedAt, arg.UserID, arg.Jti)
+	row := q.db.QueryRow(ctx, updateRefreshTokenUsedAt, arg.UserID, arg.SessionID, arg.Jti)
 	var id pgtype.UUID
 	err := row.Scan(&id)
 	return id, err

@@ -46,3 +46,28 @@ VALUES (
 UPDATE accounts SET
   last_login_at = NOW()
 WHERE provider = @provider AND provider_user_id = @provider_user_id;
+
+-- name: RevokeUserSessionByDeviceId :exec
+UPDATE user_sessions
+SET
+  updated_at = NOW(),
+  revoked_at = NOW(),
+  firebase_cloud_messaging_token = NULL
+WHERE
+  device_id = @device_id
+  AND revoked_at IS NULL;
+
+-- name: InsertUserSession :one
+INSERT INTO user_sessions (
+  device_id,
+  device_name,
+  platform,
+  user_id
+)
+VALUES (
+  @device_id,
+  @device_name,
+  @platform,
+  @user_id
+)
+RETURNING id;

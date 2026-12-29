@@ -19,9 +19,11 @@ type usecase interface {
 		ctx context.Context,
 		client clientType,
 		idToken string,
+		deviceID string,
+		deviceName string,
 	) (authorizationResult, error)
 
-	VerifyToken(tokenString string) (string, error)
+	VerifyToken(tokenString string) (tokenClaims, error)
 
 	RefreshToken(ctx context.Context, tokenString string) (authorizationResult, error)
 }
@@ -49,6 +51,8 @@ func newHandler(uc usecase, logger logger) *Handler {
 type oauthGoogleValidatePayload struct {
 	IDToken    string `json:"id_token"    validate:"required"`
 	ClientType string `json:"client_type" validate:"required,oneof=ios"`
+	DeviceID   string `json:"device_id"   validate:"required"`
+	DeviceName string `json:"device_name" validate:"required"`
 }
 
 func (h *Handler) OAuthGoogleVerify(w http.ResponseWriter, r *http.Request) {
@@ -106,6 +110,8 @@ func (h *Handler) OAuthGoogleVerify(w http.ResponseWriter, r *http.Request) {
 		r.Context(),
 		clientType(payload.ClientType),
 		payload.IDToken,
+		payload.DeviceID,
+		payload.DeviceName,
 	)
 	switch {
 	case errors.Is(err, errInvalidClientType):
@@ -333,7 +339,7 @@ func (h *Handler) AuthMiddleware(next http.Handler) http.Handler {
 			return
 		}
 
-		userID, err := h.uc.VerifyToken(token)
+		claims, err := h.uc.VerifyToken(token)
 		if err != nil {
 			h.logger.Debug("auth middleware: verify token", "err", err)
 			httpserver.WriteJSON(
@@ -352,7 +358,10 @@ func (h *Handler) AuthMiddleware(next http.Handler) http.Handler {
 			w,
 			r.WithContext(
 				authctx.WithAuthInfo(
-					r.Context(), authctx.AuthInfo{UserID: userID}),
+					r.Context(), authctx.AuthInfo{
+						UserID:    claims.Subject,
+						SessionID: claims.SessionID,
+					}),
 			),
 		)
 	})

@@ -36,3 +36,21 @@ sql:
         out: "gen/sqlc/quizsend"
         sql_package: "pgx/v5"
         omit_unused_structs: true
+  - engine: "postgresql"
+    schema: "db/migrations"
+    queries: "db/queries/usersession"
+    gen:
+      go:
+        package: "sqlcgen"
+        out: "gen/sqlc/usersession"
+        sql_package: "pgx/v5"
+        omit_unused_structs: true
+  - engine: "postgresql"
+    schema: "db/migrations"
+    queries: "db/queries/usersignout"
+    gen:
+      go:
+        package: "sqlcgen"
+        out: "gen/sqlc/usersignout"
+        sql_package: "pgx/v5"
+        omit_unused_structs: true
